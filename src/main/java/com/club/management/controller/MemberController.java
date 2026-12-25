@@ -1,9 +1,9 @@
+
 package com.club.management.controller;
 
 import com.club.management.dto.member.MemberCreateRequestDto;
 import com.club.management.dto.member.MemberResponseDto;
 import com.club.management.dto.member.MemberUpdateRequestDto;
-import com.club.management.entity.Member;
 import com.club.management.service.MemberService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,34 +23,12 @@ public class MemberController {
 
     @GetMapping("/{id}")
     public MemberResponseDto getMemberById(@PathVariable Long id) {
-
-        Member member = memberService.getMemberById(id);
-
-        return new MemberResponseDto(
-                member.getId(),
-                member.getFirstName(),
-                member.getLastName(),
-                member.getMiddleName(),
-                member.getStatus(),
-                member.getCreatedAt()
-        );
+        return memberService.getMemberById(id);
     }
 
     @GetMapping
     public List<MemberResponseDto> getAllMembers() {
-
-        List<Member> members = memberService.getAllMembers();
-
-        return members.stream()
-                .map(member -> new MemberResponseDto(
-                        member.getId(),
-                        member.getFirstName(),
-                        member.getLastName(),
-                        member.getMiddleName(),
-                        member.getStatus(),
-                        member.getCreatedAt()
-                ))
-                .toList();
+        return memberService.getAllMembers();
     }
 
     @PostMapping
@@ -58,20 +36,7 @@ public class MemberController {
     public MemberResponseDto createMember(
             @Valid @RequestBody MemberCreateRequestDto request
     ) {
-        Member member = memberService.createMember(
-                request.firstName(),
-                request.lastName(),
-                request.middleName()
-        );
-
-        return new MemberResponseDto(
-                member.getId(),
-                member.getFirstName(),
-                member.getLastName(),
-                member.getMiddleName(),
-                member.getStatus(),
-                member.getCreatedAt()
-        );
+        return memberService.createMember(request);
     }
 
     @DeleteMapping("/{id}")
@@ -97,21 +62,6 @@ public class MemberController {
             @PathVariable Long id,
             @Valid @RequestBody MemberUpdateRequestDto request
     ) {
-        Member member = memberService.updateMember(
-                id,
-                request.firstName(),
-                request.lastName(),
-                request.middleName()
-        );
-
-        return new MemberResponseDto(
-                member.getId(),
-                member.getFirstName(),
-                member.getLastName(),
-                member.getMiddleName(),
-                member.getStatus(),
-                member.getCreatedAt()
-        );
+        return memberService.updateMember(id, request);
     }
-
 }

@@ -10,6 +10,7 @@ import com.club.management.exception.GlobalExceptionHandler;
 import com.club.management.service.QrCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -33,23 +34,31 @@ class EntryControllerTest {
 
     @Test
     void validTokenReturnsMemberAndReplacementToken() throws Exception {
-        Member member = new Member("Иван", "Иванов", "Иванович");
-        QrCode replacement = new QrCode(member);
         UUID oldToken = UUID.randomUUID();
-        when(service.consumeQrCode(oldToken)).thenReturn(replacement);
+        UUID newToken = UUID.randomUUID();
+
+        EntryResponseDto response = new EntryResponseDto(
+                1L,
+                "Иван",
+                "Иванов",
+                "Иванович",
+                newToken
+        );
+
+        when(service.enterClub(oldToken)).thenReturn(response);
 
         mvc.perform(post("/api/v1/entry")
                         .contentType("application/json")
                         .content("{\"token\":\"" + oldToken + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Иван"))
-                .andExpect(jsonPath("$.newQrToken").value(replacement.getToken().toString()));
+                .andExpect(jsonPath("$.newQrToken").value(newToken.toString()));
     }
 
     @Test
     void invalidTokenReturns403() throws Exception {
         UUID token = UUID.randomUUID();
-        when(service.consumeQrCode(token))
+        when(service.enterClub(token))
                 .thenThrow(new EntryDeniedException("QR code is invalid or already used"));
 
         mvc.perform(post("/api/v1/entry")

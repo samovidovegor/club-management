@@ -1,9 +1,10 @@
+
 package com.club.management.exception;
 
+import com.club.management.dto.error.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import com.club.management.dto.error.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -36,6 +37,30 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(QrCodeConflictException.class)
+    public ResponseEntity<ErrorResponse> handleQrCodeConflict(
+            QrCodeConflictException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalState(
+            IllegalStateException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+    }
+
     private ResponseEntity<ErrorResponse> buildResponse(
             HttpStatus status,
             String message,
@@ -50,20 +75,5 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(status).body(response);
-
     }
-
-    @ExceptionHandler(QrCodeConflictException.class)
-    public ResponseEntity<ErrorResponse> handlerQrCodeConflict(
-            QrCodeConflictException exception,
-            HttpServletRequest request
-    ) {
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                request.getRequestURI()
-        );
-    }
-
 }
-

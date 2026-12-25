@@ -13,6 +13,7 @@ import com.club.management.exception.QrCodeConflictException;
 import com.club.management.service.QrCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -39,6 +40,7 @@ class QrCodeControllerTest {
     void issueQrReturns201AndActiveStatus() throws Exception {
         Member member = new Member("Иван", "Иванов", null);
         QrCode qr = new QrCode(member);
+        ReflectionTestUtils.setField(qr, "token", UUID.randomUUID());
         when(service.issueQrCode(1L)).thenReturn(qr);
 
         mvc.perform(post("/api/v1/members/1/qr-codes"))

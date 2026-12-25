@@ -2,6 +2,8 @@ package com.club.management.entity;
 
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
@@ -26,9 +28,11 @@ public class Member {
     @Column(nullable = false, length = 20)
     private MemberStatus status;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -43,8 +47,6 @@ public class Member {
         this.lastName = lastName;
         this.middleName = middleName;
         this.status = MemberStatus.ACTIVE;
-        this.createdAt = Instant.now();
-        this.updatedAt = this.createdAt;
 
     }
 
@@ -89,7 +91,6 @@ public class Member {
         this.firstName = firstName;
         this.lastName = lastName;
         this.middleName = middleName;
-        this.updatedAt = Instant.now();
     }
 
     public void block() {
@@ -99,7 +100,6 @@ public class Member {
             );
         }
         this.status = MemberStatus.BLOCKED;
-        this.updatedAt = Instant.now();
     }
 
     public void unblock() {
@@ -109,7 +109,6 @@ public class Member {
             );
         }
         this.status = MemberStatus.ACTIVE;
-        this.updatedAt = Instant.now();
     }
 
     public void delete() {
@@ -118,9 +117,11 @@ public class Member {
                     "Member is already deleted"
             );
         }
+
+        Instant now = Instant.now();
+
         this.status = MemberStatus.DELETED;
-        this.deletedAt = this.updatedAt;
-        this.updatedAt = Instant.now();
+        this.deletedAt = now;
     }
 
 }

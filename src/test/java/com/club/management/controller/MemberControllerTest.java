@@ -1,8 +1,10 @@
+
 package com.club.management.controller;
 
-import com.club.management.dto.member.*;
-import com.club.management.entity.*;
-import com.club.management.entity.Member;
+import com.club.management.dto.member.MemberCreateRequestDto;
+import com.club.management.dto.member.MemberUpdateRequestDto;
+import com.club.management.dto.member.MemberResponseDto;
+import com.club.management.entity.MemberStatus;
 import com.club.management.exception.GlobalExceptionHandler;
 import com.club.management.exception.MemberNotFoundException;
 import com.club.management.service.MemberService;
@@ -11,28 +13,43 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Instant;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class MemberControllerTest {
-    private MemberService service;
+
+    private MemberService memberService;
     private MockMvc mvc;
+
+    private MemberResponseDto memberResponseDto;
 
     @BeforeEach
     void setUp() {
-        service = mock(MemberService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new MemberController(service))
+        memberService = mock(MemberService.class);
+
+        mvc = MockMvcBuilders.standaloneSetup(new MemberController(memberService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+
+        memberResponseDto = new MemberResponseDto(
+                1L,
+                "Иван",
+                "Иванов",
+                "Иванович",
+                MemberStatus.ACTIVE,
+                Instant.now()
+        );
     }
 
     @Test
     void getMemberReturnsDto() throws Exception {
-        Member member = new Member("Иван", "Иванов", null);
-        when(service.getMemberById(1L)).thenReturn(member);
+        when(memberService.getMemberById(1L)).thenReturn(memberResponseDto);
 
         mvc.perform(get("/api/v1/members/1"))
                 .andExpect(status().isOk())
@@ -43,7 +60,8 @@ class MemberControllerTest {
 
     @Test
     void getMissingMemberReturns404() throws Exception {
-        when(service.getMemberById(404L)).thenThrow(new MemberNotFoundException(404L));
+        when(memberService.getMemberById(404L))
+                .thenThrow(new MemberNotFoundException(404L));
 
         mvc.perform(get("/api/v1/members/404"))
                 .andExpect(status().isNotFound())
@@ -53,9 +71,17 @@ class MemberControllerTest {
 
     @Test
     void getAllMembersReturnsList() throws Exception {
-        when(service.getAllMembers()).thenReturn(List.of(
-                new Member("Иван", "Иванов", null),
-                new Member("Петр", "Петров", "Петрович")));
+        MemberResponseDto secondMember = new MemberResponseDto(
+                2L,
+                "Петр",
+                "Петров",
+                "Петрович",
+                MemberStatus.ACTIVE,
+                Instant.now()
+        );
+
+        when(memberService.getAllMembers())
+                .thenReturn(List.of(memberResponseDto, secondMember));
 
         mvc.perform(get("/api/v1/members"))
                 .andExpect(status().isOk())
@@ -65,21 +91,23 @@ class MemberControllerTest {
 
     @Test
     void createMemberReturns201AndResponseBody() throws Exception {
-        Member member = new Member("Иван", "Иванов", "Иванович");
-        when(service.createMember("Иван", "Иванов", "Иванович")).thenReturn(member);
+        when(memberService.createMember(any(MemberCreateRequestDto.class)))
+                .thenReturn(memberResponseDto);
 
         mvc.perform(post("/api/v1/members")
                         .contentType("application/json")
-                .content("""
-        {
-            "firstName": "Иван",
-            "lastName": "Иванов",
-            "middleName": "Иванович"
-        }
-        """))
+                        .content("""
+                                {
+                                    "firstName": "Иван",
+                                    "lastName": "Иванов",
+                                    "middleName": "Иванович"
+                                }
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.firstName").value("Иван"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        verify(memberService).createMember(any(MemberCreateRequestDto.class));
     }
 
     @Test
@@ -87,40 +115,66 @@ class MemberControllerTest {
         mvc.perform(post("/api/v1/members")
                         .contentType("application/json")
                         .content("""
-                                {"firstName":" ","lastName":"Иванов","middleName":null}
+                                {
+                                    "firstName": " ",
+                                    "lastName": "Иванов",
+                                    "middleName": null
+                                }
                                 """))
                 .andExpect(status().isBadRequest());
-        verify(service, never()).createMember(anyString(), anyString(), any());
+
+        verify(memberService, never())
+                .createMember(any(MemberCreateRequestDto.class));
     }
 
     @Test
     void updateMemberReturnsUpdatedDto() throws Exception {
-        Member member = new Member("Петр", "Петров", null);
-        when(service.updateMember(1L, "Петр", "Петров", null)).thenReturn(member);
+        MemberResponseDto updatedMember = new MemberResponseDto(
+                1L,
+                "Петр",
+                "Петров",
+                null,
+                MemberStatus.ACTIVE,
+                Instant.now()
+        );
+
+        when(memberService.updateMember(eq(1L), any(MemberUpdateRequestDto.class)))
+                .thenReturn(updatedMember);
 
         mvc.perform(put("/api/v1/members/1")
                         .contentType("application/json")
                         .content("""
-                                {"firstName":"Петр","lastName":"Петров","middleName":null}
+                                {
+                                    "firstName": "Петр",
+                                    "lastName": "Петров",
+                                    "middleName": null
+                                }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Петр"));
+                .andExpect(jsonPath("$.firstName").value("Петр"))
+                .andExpect(jsonPath("$.lastName").value("Петров"));
+
+        verify(memberService)
+                .updateMember(eq(1L), any(MemberUpdateRequestDto.class));
     }
 
     @Test
     void deleteMemberReturns204() throws Exception {
         mvc.perform(delete("/api/v1/members/1"))
                 .andExpect(status().isNoContent());
-        verify(service).deleteMember(1L);
+
+        verify(memberService).deleteMember(1L);
     }
 
     @Test
     void blockAndUnblockReturn204() throws Exception {
         mvc.perform(patch("/api/v1/members/1/block"))
                 .andExpect(status().isNoContent());
+
         mvc.perform(patch("/api/v1/members/1/unblock"))
                 .andExpect(status().isNoContent());
-        verify(service).blockMember(1L);
-        verify(service).unblockMember(1L);
+
+        verify(memberService).blockMember(1L);
+        verify(memberService).unblockMember(1L);
     }
 }

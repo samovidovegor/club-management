@@ -1,14 +1,17 @@
+
 package com.club.management.service;
 
+import com.club.management.dto.member.MemberCreateRequestDto;
+import com.club.management.dto.member.MemberResponseDto;
+import com.club.management.dto.member.MemberUpdateRequestDto;
 import com.club.management.entity.Member;
 import com.club.management.entity.MemberStatus;
 import com.club.management.exception.MemberNotFoundException;
 import com.club.management.repository.MemberRepository;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-
 
 @Service
 public class MemberService {
@@ -20,79 +23,81 @@ public class MemberService {
     }
 
     @Transactional
-    public Member createMember(
-            String firstName,
-            String lastName,
-            String middleName
-    ) {
+    public MemberResponseDto createMember(MemberCreateRequestDto request) {
         Member member = new Member(
-                firstName,
-                lastName,
-                middleName
+                request.firstName(),
+               request.lastName(),
+                request.middleName()
         );
-        return memberRepository.save(member);
+
+        return toDto(memberRepository.save(member));
     }
 
     @Transactional(readOnly = true)
-    public Member getMemberById(Long id) {
-        Member member = memberRepository.findById(id)
-                .orElseThrow(() ->
-                        new MemberNotFoundException(id)
-                );
-
-        if (member.getStatus() == MemberStatus.DELETED) {
-            throw new MemberNotFoundException(id);
-        }
-
-        return member;
+    public MemberResponseDto getMemberById(Long id) {
+        Member member = findActiveMemberById(id);
+        return toDto(member);
     }
 
     @Transactional(readOnly = true)
-    public List<Member> getAllMembers() {
-        return memberRepository.findByStatusNot(MemberStatus.DELETED);
+    public List<MemberResponseDto> getAllMembers() {
+        return memberRepository.findByStatusNot(MemberStatus.DELETED)
+                .stream()
+                .map(this::toDto)
+                .toList();
     }
-
 
     @Transactional
-    public Member updateMember(
+    public MemberResponseDto updateMember(
             Long id,
-            String firstName,
-            String lastName,
-            String middleName
+            MemberUpdateRequestDto request
     ) {
-        Member member = getMemberById(id);
+        Member member = findActiveMemberById(id);
 
         member.updateName(
-                firstName,
-                lastName,
-                middleName
+                request.firstName(),
+                request.lastName(),
+                request.middleName()
         );
 
-        return member;
+        return toDto(member);
     }
 
     @Transactional
-    public Member blockMember(Long id) {
-        Member member = getMemberById(id);
-
+    public MemberResponseDto blockMember(Long id) {
+        Member member = findActiveMemberById(id);
         member.block();
-
-        return member;
+        return toDto(member);
     }
 
     @Transactional
-    public Member unblockMember(Long id) {
-        Member member = getMemberById(id);
+    public MemberResponseDto unblockMember(Long id) {
+        Member member = findActiveMemberById(id);
         member.unblock();
-        return member;
+        return toDto(member);
     }
 
     @Transactional
-    public Member deleteMember(Long id) {
-        Member member = getMemberById(id);
+    public MemberResponseDto deleteMember(Long id) {
+        Member member = findActiveMemberById(id);
         member.delete();
-        return member;
+        return toDto(member);
     }
 
+    private Member findActiveMemberById(Long id) {
+        return memberRepository.findById(id)
+                .filter(member -> member.getStatus() != MemberStatus.DELETED)
+                .orElseThrow(() -> new MemberNotFoundException(id));
+    }
 
+    private MemberResponseDto toDto(Member member) {
+        return new MemberResponseDto(
+                member.getId(),
+                member.getFirstName(),
+                member.getLastName(),
+                member.getMiddleName(),
+                member.getStatus(),
+                member.getCreatedAt()
+        );
+    }
 }

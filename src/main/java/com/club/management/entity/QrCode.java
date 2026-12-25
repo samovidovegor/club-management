@@ -1,6 +1,7 @@
 package com.club.management.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.UuidGenerator;
 
 
 import java.time.Instant;
@@ -11,6 +12,7 @@ import java.util.UUID;
 public class QrCode {
 
     @Id
+    @UuidGenerator
     private UUID token;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -32,7 +34,6 @@ public class QrCode {
     }
 
     public QrCode(Member member) {
-        this.token = UUID.randomUUID();
         this.member = member;
         this.status = QrCodeStatus.ACTIVE;
         this.createdAt = Instant.now();

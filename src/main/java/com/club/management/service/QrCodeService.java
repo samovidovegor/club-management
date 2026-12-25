@@ -1,12 +1,15 @@
 package com.club.management.service;
 
+import com.club.management.dto.entry.EntryResponseDto;
 import com.club.management.dto.qrCode.QrCodeHistoryResponseDto;
 import com.club.management.entity.Member;
 import com.club.management.entity.MemberStatus;
 import com.club.management.entity.QrCode;
 import com.club.management.entity.QrCodeStatus;
 import com.club.management.exception.EntryDeniedException;
+import com.club.management.exception.MemberNotFoundException;
 import com.club.management.exception.QrCodeConflictException;
+import com.club.management.repository.MemberRepository;
 import com.club.management.repository.QrCodeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,20 +21,23 @@ import java.util.UUID;
 public class QrCodeService {
 
     private final QrCodeRepository qrCodeRepository;
+    private final MemberRepository memberRepository;
     private final MemberService memberService;
 
     public QrCodeService(
-            QrCodeRepository qrCodeRepository,
+            QrCodeRepository qrCodeRepository, MemberRepository memberRepository,
             MemberService memberService
     ) {
         this.qrCodeRepository = qrCodeRepository;
+        this.memberRepository = memberRepository;
         this.memberService = memberService;
     }
 
     @Transactional
     public QrCode issueQrCode(Long memberId) {
 
-        Member member = memberService.getMemberById(memberId);
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new MemberNotFoundException(memberId));
 
         if (member.getStatus() != MemberStatus.ACTIVE) {
             throw new QrCodeConflictException(
@@ -108,6 +114,20 @@ public class QrCodeService {
                         qrCode.getConsumedAt()
                 ))
                 .toList();
+    }
+
+    @Transactional
+    public EntryResponseDto enterClub(UUID token) {
+            QrCode newQrCode = consumeQrCode(token);
+            Member member = newQrCode.getMember();
+
+            return new EntryResponseDto(
+                    member.getId(),
+                    member.getFirstName(),
+                    member.getLastName(),
+                    member.getMiddleName(),
+                    newQrCode.getToken()
+            );
     }
 
 }
